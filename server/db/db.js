@@ -29,8 +29,7 @@ const DB = function() {
 const dbCollection = (db, collection) => db.db('cestasnp').collection(collection);
 
 const dbConnect = (promise) => MongoClient.connect(
-  process.env.MONGODB_ATLAS_URI,
-  { useNewUrlParser: true }).then(db => promise(db).finally(() => db.close()));
+  process.env.MONGODB_ATLAS_URI).then(db => promise(db).finally(() => db.close()));
 
 DB.prototype = {
   all(db, collection) {
@@ -88,7 +87,7 @@ DB.prototype = {
 
   increaseArticleCount(articleId) {
     return dbConnect(db => dbCollection(db, _const.ArticlesTable)
-      .findOneAndUpdate({ _id: new ObjectId(sanitize(articleId)) }, { $inc: { article_views: 1 } }, { returnOriginal: false })
+      .findOneAndUpdate({ _id: new ObjectId(sanitize(articleId)) }, { $inc: { article_views: 1 } }, { returnDocument: 'after' })
       .then(res => res && res.value ? res.value.article_views : 0));
   },
 
@@ -458,7 +457,7 @@ DB.prototype = {
             }
           };
 
-          const options = { returnOriginal: false };
+          const options = { returnDocument: 'after' };
           const deleteComment = findBuddiesId ?
             dbCollection(db, _const.FindBuddiesCommentsTable)
             .findOneAndUpdate({ $and: [ { _id : new ObjectId(id) }, { $or: [ { findBuddiesId: sDetails._id }, { uid: uid } ] } ] },
@@ -558,14 +557,14 @@ DB.prototype = {
   viewFindBuddies({ uid, date }) {
     return dbConnect(db =>
       dbCollection(db, _const.FindBuddiesTable)
-        .findOneAndUpdate({ user_id: sanitizeUserId(uid), deleted: { $ne: true } }, { $set: { lastViewed: sanitize(date) } }, { returnOriginal: false }
+        .findOneAndUpdate({ user_id: sanitizeUserId(uid), deleted: { $ne: true } }, { $set: { lastViewed: sanitize(date) } }, { returnDocument: 'after' }
           )).then(res => res.value ? Promise.resolve(res.value) : Promise.reject("Inzerát nebola nájdená."));
   },
 
   viewTraveller({ uid, date }) {
     return dbConnect(db =>
       dbCollection(db, _const.DetailsTable)
-        .findOneAndUpdate({ user_id: sanitizeUserId(uid) }, { $set: { lastViewed: sanitize(date) } }, { returnOriginal: false }
+        .findOneAndUpdate({ user_id: sanitizeUserId(uid) }, { $set: { lastViewed: sanitize(date) } }, { returnDocument: 'after' }
           )).then(res => res.value ? Promise.resolve(res.value) : ErrorNoTravel());
   },
 
@@ -624,7 +623,7 @@ DB.prototype = {
                   finishedManual: sanitize(finishedManual),
                   lastUpdated: momentDateTime()
                 }
-              }, { returnOriginal: false }
+              }, { returnDocument: 'after' }
             ));
           })
         }).then(res => res.value ? Promise.resolve(res.value) : ErrorNoTravel());
@@ -691,7 +690,7 @@ DB.prototype = {
           data.lastUpdated = momentDateTime();
           return dbCollection(db, _const.FindBuddiesTable).findOneAndUpdate({ _id: existing._id }, {
               $set: data
-            }, { returnOriginal: false })
+            }, { returnDocument: 'after' })
             .then(res => res.value ? Promise.resolve(res.value) : Promise.reject("Inzerát nebol nájdený."));
         } else {
           data.created = momentDateTime();
@@ -714,7 +713,7 @@ DB.prototype = {
               deleted: true,
               del_date: momentDateTime()
             }
-          }, { returnOriginal: false }
+          }, { returnDocument: 'after' }
         )).then(res => res.value ? Promise.resolve(res.value) : Promise.reject("Inzerát nebol nájdený."));
   },
 
@@ -752,7 +751,7 @@ DB.prototype = {
         .findOneAndUpdate({ $and: [{_id: new ObjectId(id) }, { user_id: uid }] }, { $set: {
           deleted: true,
           del_date: momentDateTime()
-        }}, { returnOriginal: false })
+        }}, { returnDocument: 'after' })
         .then(res => {
           if (res.value) {
             return Promise.resolve(res.value);
@@ -770,7 +769,7 @@ DB.prototype = {
             { $set: { 
               'itinerary.near': item.near ? item.near.id : null,
               'itinerary.after': item.after ? item.after.id : null } },
-            { returnOriginal: false })
+            { returnDocument: 'after' })
       )).then(r => Promise.resolve(r.map(i => i.value)))
     );
   },
@@ -824,7 +823,7 @@ DB.prototype = {
 
               return dbCollection(db, _const.PoisTable)
                 .findOneAndUpdate({ _id: new ObjectId(id) }, { $set: securityCheck.sanitizePoi(poi) },
-                  { returnOriginal: false })
+                  { returnDocument: 'after' })
                 .then(res => {
                   if (res.value) {
                     return this.fillPoiInfo(db, res.value._id, res.value);
@@ -893,7 +892,7 @@ DB.prototype = {
           .findOneAndUpdate({ $and: [{ _id: new ObjectId(sanitize(id)) }, 
             user.articlesRole != "admin" ? { user_id: sUid } : {}] },
             { $set: { deleted: momentDateTime(), deleted_by: sUid, deleted_note: sanitize(note) } }, 
-            { returnOriginal: false })
+            { returnDocument: 'after' })
           .then(res => {
             if (res.value) {
               return this.fillPoiInfo(db, res.value._id, res.value);
@@ -945,7 +944,7 @@ DB.prototype = {
             { $set: { 
               poisMy: userDetails.poisMy, 
               poisNotMy: userDetails.poisNotMy } }, 
-            { returnOriginal: false })
+            { returnDocument: 'after' })
           .then(res => {
             if (res.value) {
               return Promise.resolve(res.value);
@@ -1118,7 +1117,7 @@ DB.prototype = {
             { $set: { 
               articlesMy: userDetails.articlesMy, 
               articlesNotMy: userDetails.articlesNotMy } }, 
-            { returnOriginal: false })
+            { returnDocument: 'after' })
           .then(res => {
             if (res.value) {
               return Promise.resolve(res.value);
@@ -1299,7 +1298,7 @@ DB.prototype = {
 
                 return dbCollection(db, _const.ArticlesTable)
                   .findOneAndUpdate({ sql_article_id: s_id }, { $set: securityCheck.sanitizeArticle(article) },
-                    { returnOriginal: false })
+                    { returnDocument: 'after' })
                   .then(res => {
                     if (res.value) {
                       return this.fillArticleInfo(db, res.value.sql_article_id, res.value);

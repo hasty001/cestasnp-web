@@ -119,9 +119,7 @@ app.get('/*', (req, res) => {
   });
 });
 
-MongoClient.connect(
-  process.env.MONGODB_ATLAS_URI,
-  { useNewUrlParser: true }).then(db => {
+MongoClient.connect(process.env.MONGODB_ATLAS_URI).then(db => {
     app.locals.db = db;
 
     http.listen(process.env.PORT || 3000, () => {
